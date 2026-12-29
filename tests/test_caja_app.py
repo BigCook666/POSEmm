@@ -54,7 +54,8 @@ def test_cobrar_registra_venta_en_outbox_y_limpia_la_pantalla(qtbot, conn):
     escanear(qtbot, w, PAN.barcode)
     ev = w.cobrar(2000)
     assert ev["event_id"] in [e["event_id"] for e in pending_events(conn)]
-    assert ev["payments"] == [{"method": "efectivo", "amount_cents": 2000}]
+    assert ev["payments"] == [{"method": "efectivo", "amount_cents": 1200}]
+    assert ev["change_cents"] == 800
     assert w.lines_table.rowCount() == 0
     assert w.total_label.text() == "Total: $0.00"
 

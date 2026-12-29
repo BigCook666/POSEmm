@@ -97,7 +97,7 @@ def main() -> int:
     checks = {
         "ventas == 2": resumen["ventas"] == 2,
         "total == 7400": resumen["total_cents"] == 2 * 1200 + 2500 + 2500,
-        "efectivo == 7500": resumen["por_metodo"].get("efectivo") == 5000 + 2500,
+        "efectivo == total (el cambio no cuenta)": resumen["por_metodo"].get("efectivo") == 2 * 1200 + 2500 + 2500,
         "pan en inventario == 18": inventario.get(sku_pan) == 18,
         "leche en inventario == 8": inventario.get(sku_leche) == 8,
         "panel responde 200": panel_html.status_code == 200,

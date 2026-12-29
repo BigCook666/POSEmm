@@ -44,3 +44,14 @@ def test_cantidad_cero_se_rechaza():
 def test_metodo_desconocido_se_rechaza():
     with pytest.raises(InvalidSaleError):
         Payment("bitcoin", 100)
+
+
+def test_pagos_aplicados_descuentan_el_cambio_del_efectivo():
+    sale = Sale(lines=[SaleLine(LECHE, 1)], payments=[Payment("efectivo", 5000)])
+    assert sale.applied_payments() == [Payment("efectivo", 2500)]
+    assert sale.applied_payments() and sum(p.amount_cents for p in sale.applied_payments()) == sale.total_cents()
+
+
+def test_pagos_aplicados_sin_cambio_quedan_igual():
+    sale = Sale(lines=[SaleLine(LECHE, 1)], payments=[Payment("efectivo", 1000), Payment("tarjeta", 1500)])
+    assert sale.applied_payments() == sale.payments

@@ -128,8 +128,11 @@ def record_sale(conn: sqlite3.Connection, sale: Sale, caja_id: str) -> dict:
                 }
                 for line in sale.lines
             ],
-            "payments": [{"method": p.method, "amount_cents": p.amount_cents} for p in sale.payments],
+            "payments": [
+                {"method": p.method, "amount_cents": p.amount_cents} for p in sale.applied_payments()
+            ],
             "total_cents": sale.total_cents(),
+            "change_cents": sale.change_cents(),
         }
         for line in sale.lines:
             conn.execute(

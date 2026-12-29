@@ -65,6 +65,22 @@ class Sale:
         due_in_cash = max(0, self.total_cents() - non_cash)
         return max(0, cash - due_in_cash)
 
+    def applied_payments(self) -> list[Payment]:
+        """Pagos que realmente se aplican a la venta: el cambio se descuenta del efectivo."""
+        por_devolver = self.change_cents()
+        aplicados: list[Payment | None] = list(self.payments)
+        for i in reversed(range(len(aplicados))):
+            if por_devolver == 0:
+                break
+            pago = aplicados[i]
+            if pago is None or pago.method != "efectivo":
+                continue
+            descuento = min(pago.amount_cents, por_devolver)
+            por_devolver -= descuento
+            restante = pago.amount_cents - descuento
+            aplicados[i] = Payment("efectivo", restante) if restante > 0 else None
+        return [p for p in aplicados if p is not None]
+
     def validate(self) -> None:
         if not self.lines:
             raise InvalidSaleError("La venta no tiene productos")

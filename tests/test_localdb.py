@@ -48,7 +48,9 @@ def test_evento_tiene_la_forma_documentada(conn):
     assert ev["total_cents"] == 2400
     assert ev["lines"][0]["sku"] == "PAN1"
     assert ev["lines"][0]["qty"] == 2
-    assert ev["payments"] == [{"method": "efectivo", "amount_cents": 5000}]
+    # El efectivo registrado es lo que se aplica a la venta; el cambio va aparte.
+    assert ev["payments"] == [{"method": "efectivo", "amount_cents": 2400}]
+    assert ev["change_cents"] == 2600
 
 
 def test_venta_invalida_no_deja_rastro(conn):

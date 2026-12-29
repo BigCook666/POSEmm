@@ -43,7 +43,8 @@ def test_ventas_sin_conexion_llegan_a_la_nube_y_al_panel(tmp_path):
     resumen = api.get("/v1/resumen/hoy", headers=basic(*PANEL)).json()
     assert resumen["ventas"] == 2
     assert resumen["total_cents"] == 2 * 1200 + 2500
-    assert resumen["por_metodo"]["efectivo"] == 3000 + 1000
+    # 2400 aplicados de la primera venta (el cambio de 600 no cuenta) + 1000 de la segunda.
+    assert resumen["por_metodo"]["efectivo"] == 2400 + 1000
     assert resumen["por_metodo"]["tarjeta"] == 1500
 
     inventario = {i["sku"]: i["on_hand"] for i in api.get("/v1/inventario", headers=basic(*PANEL)).json()}
