@@ -59,3 +59,32 @@ La base local queda en `%USERPROFILE%\POSAbarrotes\caja.db`. Si defines `CAJA_AP
 ## Fuera de alcance de esta versión
 
 Impresión térmica, cajón, báscula, timbrado CFDI, WebSocket del panel, autenticación en dos pasos y snapshot periódico de inventario.
+
+## Primera venta de prueba (paso a paso)
+
+1. Genera el token de la caja y el hash del panel:
+
+   ```bash
+   python -c "import secrets,hashlib; t=secrets.token_urlsafe(32); print('CAJA_TOKEN=' + t); print('CAJA_TOKEN_SHA256=' + hashlib.sha256(t.encode()).hexdigest())"
+   python -c "import hashlib,getpass; p=getpass.getpass('Contraseña del panel: '); print('PANEL_PASSWORD_SHA256=' + hashlib.sha256(p.encode()).hexdigest())"
+   ```
+
+   Pon `CAJA_TOKEN` en la caja y `CAJA_TOKEN_SHA256` en Render. Pon el hash del panel en Render.
+
+2. En Render (Web Service, Python 3.12):
+   - Build command: `pip install -r requirements-api.txt`
+   - Start command: `uvicorn api.main:build_app --factory --host 0.0.0.0 --port $PORT`
+   - Health check path: `/health`
+   - Variables: `DATABASE_URL`, `CAJA_TOKEN_SHA256`, `PANEL_USER`, `PANEL_PASSWORD_SHA256`
+
+3. En el equipo de la caja, instala `requirements.txt` y define `CAJA_API_URL`, `CAJA_TOKEN` y `CAJA_ID`.
+
+4. Da de alta productos y existencias:
+
+   ```bash
+   python -m pos.alta --sku PAN1 --barcode 7500000001 --name "Pan blanco" --precio 12.00 --entrada 20
+   ```
+
+5. Abre la caja con `python -m pos.caja_app`, escanea `7500000001` y cobra. La venta se envía a la nube en menos de 10 segundos.
+
+6. Consulta el panel en `https://tu-api.onrender.com/panel` desde el celular, con el usuario y la contraseña del panel.
