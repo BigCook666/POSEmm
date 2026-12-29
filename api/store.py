@@ -1,10 +1,18 @@
 """Modelo de la nube y aplicación idempotente de eventos de caja."""
-from __future__ import annotations
 
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import JSON, Date, Engine, ForeignKey, Integer, String, create_engine, func, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
+
+
+# El día de negocio se calcula en la zona de la tienda, no en UTC.
+ZONA_TIENDA = ZoneInfo("America/Mexico_City")
+
+
+def dia_de_negocio(iso_utc: str) -> date:
+    return datetime.fromisoformat(iso_utc).astimezone(ZONA_TIENDA).date()
 
 
 class Base(DeclarativeBase):
@@ -49,8 +57,22 @@ class StockMovementRow(Base):
     delta: Mapped[int] = mapped_column(Integer)
 
 
+def normalizar_url(url: str) -> str:
+    """Neon entrega URLs `postgresql://`; SQLAlchemy necesita el driver psycopg 3 explícito."""
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    return url
+
+
 def make_engine(url: str) -> Engine:
-    engine = create_engine(url)
+    url = normalizar_url(url)
+    kwargs = {}
+    if url.startswith("postgresql+psycopg://"):
+        # El pooler de Neon usa modo transacción: no admite sentencias preparadas.
+        kwargs["connect_args"] = {"prepare_threshold": None}
+    engine = create_engine(url, **kwargs)
     Base.metadata.create_all(engine)
     return engine
 
@@ -68,9 +90,9 @@ def apply_event(session: Session, event: dict) -> bool:
             event_id=event["event_id"], sku=event["sku"], name=event["name"], delta=event["qty"],
         ))
     elif event["type"] == "sale_registered":
-        created = datetime.fromisoformat(event["created_at"]).date()
         sale = SaleRow(
-            sale_id=event["event_id"], caja_id=event["caja_id"], sale_date=created,
+            sale_id=event["event_id"], caja_id=event["caja_id"],
+            sale_date=dia_de_negocio(event["created_at"]),
             total_cents=event["total_cents"], payments=event["payments"],
         )
         for line in event["lines"]:

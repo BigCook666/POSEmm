@@ -4,7 +4,7 @@ import base64
 import binascii
 import hashlib
 import hmac
-from datetime import date, datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session, sessionmaker
 
 from api.config import Settings
-from api.store import apply_event, make_engine, resumen_del_dia, stock_levels
+from api.store import ZONA_TIENDA, apply_event, make_engine, resumen_del_dia, stock_levels
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
@@ -85,7 +85,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/v1/resumen/hoy", dependencies=[Depends(panel_auth)])
     def resumen_hoy(session: SessionDep):
-        return resumen_del_dia(session, datetime.now(timezone.utc).date())
+        return resumen_del_dia(session, datetime.now(ZONA_TIENDA).date())
 
     @app.get("/v1/inventario", dependencies=[Depends(panel_auth)])
     def inventario(session: SessionDep):
@@ -93,10 +93,15 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/panel", response_class=HTMLResponse, dependencies=[Depends(panel_auth)])
     def panel(request: Request, session: SessionDep):
-        hoy = resumen_del_dia(session, datetime.now(timezone.utc).date())
+        hoy = resumen_del_dia(session, datetime.now(ZONA_TIENDA).date())
         return TEMPLATES.TemplateResponse(
             request, "panel.html",
-            {"resumen": hoy, "inventario": stock_levels(session), "hoy": date.today().isoformat()},
+            {"resumen": hoy, "inventario": stock_levels(session), "hoy": datetime.now(ZONA_TIENDA).date().isoformat()},
         )
 
     return app
+
+
+def build_app() -> FastAPI:
+    """Punto de entrada para uvicorn con --factory; lee la configuración del entorno."""
+    return create_app(Settings())

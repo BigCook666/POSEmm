@@ -1,11 +1,13 @@
 """Interfaz de caja en PySide6: escaneo, total y cobro en efectivo."""
 from __future__ import annotations
 
+import os
 import sqlite3
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+import httpx
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -22,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from pos.domain import Payment, Sale, SaleLine
 from pos.localdb import find_by_barcode, open_db, record_sale
+from pos.sync import SyncAuthError, sync_once
 
 
 def _pesos(cents: int) -> str:
@@ -121,10 +124,29 @@ def main() -> int:
     db_path = Path.home() / "POSAbarrotes" / "caja.db"
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = open_db(str(db_path))
-    window = CajaWindow(conn, caja_id="caja-1")
+    caja_id = os.environ.get("CAJA_ID", "caja-1")
+    window = CajaWindow(conn, caja_id=caja_id)
     window.resize(900, 600)
     window.show()
+
+    api_url = os.environ.get("CAJA_API_URL")
+    token = os.environ.get("CAJA_TOKEN")
+    if api_url and token:
+        client = httpx.Client(base_url=api_url, timeout=10)
+        timer = QTimer(window)
+        timer.timeout.connect(lambda: _sync_quietly(conn, client, token, window))
+        timer.start(10_000)
+        window._sync_timer = timer  # mantener viva la referencia
     return app.exec()
+
+
+def _sync_quietly(conn, client, token, window: CajaWindow) -> None:
+    try:
+        sync_once(conn, client, token)
+    except SyncAuthError:
+        window.statusBar().showMessage("Token de caja rechazado por la nube")
+    except httpx.HTTPError:
+        pass  # sin conexión: los eventos se quedan en la cola
 
 
 if __name__ == "__main__":

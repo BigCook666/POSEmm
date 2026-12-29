@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from sqlalchemy.orm import Session
 
-from api.store import apply_event, make_engine, resumen_del_dia, stock_levels
+from api.store import apply_event, make_engine, normalizar_url, resumen_del_dia, stock_levels
 
 
 @pytest.fixture
@@ -65,3 +65,17 @@ def test_resumen_suma_por_metodo_y_productos(session):
     assert r["total_cents"] == 4900 + 1200
     assert r["por_metodo"] == {"efectivo": 1900 + 2000, "tarjeta": 3000}
     assert r["mas_vendidos"][0] == {"sku": "PAN1", "name": "Pan", "qty": 3}
+
+
+def test_venta_de_noche_cuenta_en_el_dia_de_la_tienda(session):
+    # 2026-12-29 03:00 UTC es 2026-12-28 21:00 en la Ciudad de México.
+    apply_event(session, evento_venta("venta-noche", created="2026-12-29T03:00:00+00:00"))
+    assert resumen_del_dia(session, date(2026, 12, 28))["ventas"] == 1
+    assert resumen_del_dia(session, date(2026, 12, 29))["ventas"] == 0
+
+
+def test_url_de_neon_usa_driver_psycopg():
+    assert normalizar_url("postgresql://u:p@ep-x-pooler.neon.tech/neondb?sslmode=require") == (
+        "postgresql+psycopg://u:p@ep-x-pooler.neon.tech/neondb?sslmode=require"
+    )
+    assert normalizar_url("sqlite:///x.db") == "sqlite:///x.db"
