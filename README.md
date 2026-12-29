@@ -88,3 +88,13 @@ Impresión térmica, cajón, báscula, timbrado CFDI, WebSocket del panel, auten
 5. Abre la caja con `python -m pos.caja_app`, escanea `7500000001` y cobra. La venta se envía a la nube en menos de 10 segundos.
 
 6. Consulta el panel en `https://tu-api.onrender.com/panel` desde el celular, con el usuario y la contraseña del panel.
+
+## Prueba local de extremo a extremo
+
+Con la API corriendo en `127.0.0.1:8000` (SQLite local, mismas variables que en la nube):
+
+```bash
+python scripts/prueba_local.py
+```
+
+El script vende desde la ventana de caja, sincroniza por HTTP y verifica resumen, inventario y panel.
