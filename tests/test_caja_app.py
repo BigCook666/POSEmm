@@ -69,3 +69,41 @@ def test_cobrar_con_pago_insuficiente_no_registra_nada(qtbot, conn):
         w.cobrar(1000)
     assert [e["type"] for e in pending_events(conn)] == ["stock_entry"]
     assert w.lines_table.rowCount() == 1
+
+
+def test_estado_cuenta_pendientes_y_se_actualiza_al_cobrar(qtbot, conn):
+    w = CajaWindow(conn, "c1")
+    qtbot.addWidget(w)
+    assert "Pendientes: 1" in w.estado_label.text()
+    escanear(qtbot, w, PAN.barcode)
+    w.cobrar(1200)
+    assert "Pendientes: 2" in w.estado_label.text()
+
+
+def test_sincronizar_ahora_envia_pendientes_y_actualiza_estado(qtbot, conn):
+    import httpx
+
+    from pos.sync import sync_once
+
+    cliente = httpx.Client(
+        base_url="http://nube",
+        transport=httpx.MockTransport(lambda r: httpx.Response(201)),
+    )
+    w = CajaWindow(conn, "c1", sincronizar=lambda: sync_once(conn, cliente, "tok"))
+    qtbot.addWidget(w)
+    w.sync_button.click()
+    assert "Pendientes: 0" in w.estado_label.text()
+    assert "Última sincronización: —" not in w.estado_label.text()
+
+
+def test_sin_conexion_deja_la_cola_y_avisa(qtbot, conn):
+    import httpx
+
+    def sin_red():
+        raise httpx.ConnectError("sin red")
+
+    w = CajaWindow(conn, "c1", sincronizar=sin_red)
+    qtbot.addWidget(w)
+    w.sync_button.click()
+    assert "Pendientes: 1" in w.estado_label.text()
+    assert "Sin conexión" in w.statusBar().currentMessage()

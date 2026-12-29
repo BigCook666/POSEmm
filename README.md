@@ -98,3 +98,13 @@ python scripts/prueba_local.py
 ```
 
 El script vende desde la ventana de caja, sincroniza por HTTP y verifica resumen, inventario y panel.
+
+## Ecosistema completo en este equipo (una sola orden)
+
+```bash
+python -m pos.ecosistema
+```
+
+Arranca la API local, abre la ventana de caja con productos de prueba y abre el panel en el navegador. Las credenciales se generan una vez y quedan en `%USERPROFILE%\POSAbarrotes-prueba\prueba.env`. Códigos de prueba: `7500000001` (pan), `7500000002` (leche), `7500000003` (refresco).
+
+La caja sincroniza cada 5 segundos. El botón **Sincronizar ahora** fuerza el envío, y la barra de estado muestra cuántos eventos siguen en cola.
