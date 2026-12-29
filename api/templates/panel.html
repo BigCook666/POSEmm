@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="15">
+  <title>POS Abarrotes · Panel</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1rem; color: #1d1d1f; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 1.5rem; }
+    th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #ddd; }
+    .kpi { font-size: 1.6rem; font-weight: 600; }
+    .bajo { color: #b00020; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Resumen de hoy ({{ hoy }})</h1>
+  <p class="kpi">Total: ${{ "%.2f"|format(resumen.total_cents / 100) }} · Ventas: {{ resumen.ventas }}</p>
+
+  <h2>Por método de pago</h2>
+  <table>
+    <tr><th>Método</th><th>Monto</th></tr>
+    {% for metodo, monto in resumen.por_metodo.items() %}
+    <tr><td>{{ metodo }}</td><td>${{ "%.2f"|format(monto / 100) }}</td></tr>
+    {% else %}
+    <tr><td colspan="2">Sin ventas hoy</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>Más vendidos</h2>
+  <table>
+    <tr><th>SKU</th><th>Producto</th><th>Cantidad</th></tr>
+    {% for p in resumen.mas_vendidos %}
+    <tr><td>{{ p.sku }}</td><td>{{ p.name }}</td><td>{{ p.qty }}</td></tr>
+    {% else %}
+    <tr><td colspan="3">Sin datos</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>Inventario</h2>
+  <table>
+    <tr><th>SKU</th><th>Producto</th><th>Existencias</th></tr>
+    {% for item in inventario %}
+    <tr>
+      <td>{{ item.sku }}</td><td>{{ item.name }}</td>
+      <td class="{{ 'bajo' if item.on_hand <= 0 }}">{{ item.on_hand }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="3">Sin productos</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
